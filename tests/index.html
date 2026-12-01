@@ -718,7 +718,7 @@
       test("T81: anonymous study controls remain available without authentication", () => {
         equal(app.document.getElementById("auth-status").textContent, "Practice without an account");
         assert(!app.document.querySelector('[data-session-type="quick"]').disabled);
-        assert(!app.document.querySelector('[data-session-type="full"]').disabled);
+        equal(app.document.querySelector('[data-session-type="full"]'), null);
       });
       test("T82: expired or invalid auth callbacks are detected safely", () => {
         const detect = app.eval("hasAuthCallbackError");
