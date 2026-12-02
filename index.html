@@ -228,7 +228,7 @@
     border-color: #ffb64d;
   }
   .start:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
-  .start[hidden] { display: none; }
+  .start[hidden], body.signed-in .start { display: none; }
 
   /* ---------- Toolbar ---------- */
   .toolbar {
@@ -6476,6 +6476,7 @@ function renderAuthState(state) {
   const authenticated = Boolean(identity);
   authOpen.hidden = authenticated || state?.status === AIMLAuth.AUTH_STATES.loading;
   document.body.classList.toggle("can-sign-in", !authOpen.hidden && AIMLAuth.hasPublicAuthConfig(window.AIML_AUTH_CONFIG));
+  document.body.classList.toggle("signed-in", authenticated);
   authSignOut.hidden = !authenticated;
   quickPractice.hidden = authenticated;
   practiceMenu.hidden = !authenticated;

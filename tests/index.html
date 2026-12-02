@@ -733,6 +733,16 @@
         }
         assert(app.document.getElementById("practice-menu").hidden);
       });
+      test("T178: Start Practicing is hidden once signed in", () => {
+        const start = app.document.getElementById("start-practicing");
+        app.eval('renderAuthState({ status: "authenticated", identity: { userId: "user_start" }, error: null })');
+        try {
+          equal(app.getComputedStyle(start).display, "none");
+        } finally {
+          app.eval('renderAuthState({ status: "anonymous", identity: null, error: null })');
+        }
+        assert(app.getComputedStyle(start).display !== "none");
+      });
       test("T176: Full Practice includes every card in the selected topic", () => {
         app.eval('renderAuthState({ status: "authenticated", identity: { userId: "user_menu" }, error: null })');
         try {
