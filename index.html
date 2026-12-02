@@ -6001,7 +6001,11 @@ function renderProgress({
   progressMetrics.hidden = !hasProgress || signedOut;
   topicProgress.hidden = !hasProgress || !topicPresentation.showDetails;
   topicProgressInvitation.hidden = !topicPresentation.showInvitation;
-  progressPracticeWeak.hidden = signedOut || overall.needsReview === 0 || session?.status === "active";
+  progressPracticeWeak.hidden = !currentLearningUserId;
+  progressPracticeWeak.disabled = overall.needsReview === 0;
+  progressPracticeWeak.title = progressPracticeWeak.disabled
+    ? "Questions you mark \"Didn't Know\" will show up here"
+    : "";
   if (!hasProgress) {
     topicProgress.innerHTML = "";
     return overall;
