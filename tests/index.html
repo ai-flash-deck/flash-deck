@@ -1590,6 +1590,23 @@
           assert(!app.document.getElementById("progress-heading-row").hidden);
           assert(!app.document.getElementById("progress-practice-weak").hidden);
           equal(app.document.getElementById("progress-practice-weak").textContent, "Practice Weak Areas");
+          assert(!app.document.getElementById("progress-practice-weak").disabled);
+        });
+      });
+
+      test("T177: signed-in Weak Areas shortcut stays visible, disabled until something needs review", async () => {
+        await withTopicVisibilityState({ userId: "topic_user", flag: false, events: [] }, () => {
+          const button = app.document.getElementById("progress-practice-weak");
+          assert(!button.hidden);
+          assert(button.disabled);
+        });
+        await withTopicVisibilityState({ flag: false }, () => {
+          assert(app.document.getElementById("progress-practice-weak").hidden);
+        });
+        await withTopicVisibilityState({ userId: "topic_user", flag: true }, () => {
+          app.eval('session = createSessionState({ sessionType: "quick", requestedLength: 15, topicId: "all", eligibleIds: CARDS.map(cardId) })');
+          api.renderProgress();
+          assert(!app.document.getElementById("progress-practice-weak").hidden);
         });
       });
 
