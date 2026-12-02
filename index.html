@@ -474,6 +474,37 @@
     border-color: var(--teal);
   }
   .session-button.secondary { color: var(--teal); }
+  .practice-menu { position: relative; }
+  .practice-menu[hidden], .practice-menu-list[hidden] { display: none; }
+  .practice-menu-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 20;
+    display: grid;
+    min-width: 220px;
+    padding: 6px;
+    border: 1px solid var(--panel-line);
+    border-radius: 8px;
+    background: var(--ground-2);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .4);
+  }
+  .practice-menu-item {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 6px;
+    color: var(--light);
+    background: transparent;
+    font: 600 12px var(--font-mono);
+    text-align: left;
+    cursor: pointer;
+  }
+  .practice-menu-item:hover, .practice-menu-item:focus-visible {
+    outline: none;
+    color: var(--teal);
+    background: var(--panel-line);
+  }
   .session-button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
   .session-button:disabled { opacity: .45; cursor: not-allowed; }
   .resume-prompt {
@@ -925,6 +956,7 @@
     .session-setup-row, .topic-select-label, .session-actions { width: 100%; }
     .session-actions { flex-direction: column; }
     .session-actions .session-button { flex: none; width: 100%; white-space: normal; }
+    .practice-menu, .practice-menu-list { width: 100%; }
     .summary-results { grid-template-columns: 1fr; }
     .summary-result { display: flex; align-items: center; justify-content: space-between; text-align: left; }
     .summary-result b { display: inline; }
@@ -1014,7 +1046,15 @@
           <select class="topic-select" id="session-topic"></select>
         </label>
         <div class="session-actions">
-          <button class="session-button primary" type="button" data-session-type="quick">Quick Practice · 15</button>
+          <button class="session-button primary" id="quick-practice" type="button" data-session-type="quick">Quick Practice · 15</button>
+          <div class="practice-menu" id="practice-menu" hidden>
+            <button class="session-button primary" id="practice-menu-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="practice-menu-list">Start Practice <span aria-hidden="true">▾</span></button>
+            <div class="practice-menu-list" id="practice-menu-list" role="menu" hidden>
+              <button class="practice-menu-item" type="button" role="menuitem" data-session-type="quick">Quick Practice · 15</button>
+              <button class="practice-menu-item" type="button" role="menuitem" data-session-type="longer">Longer Practice · 30</button>
+              <button class="practice-menu-item" type="button" role="menuitem" data-session-type="full">Full Practice · <span id="full-practice-count">all</span></button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1110,7 +1150,7 @@
  *   schemaVersion: 4,
  *   userId: null | string,
  *   sessionId: string,
- *   sessionType: "quick" | "full" | "weak",
+ *   sessionType: "quick" | "longer" | "full" | "weak",
  *   requestedLength: number,
  *   topicId: string,
  *   cardIds: string[],
@@ -5081,7 +5121,8 @@ const topicsById = new Map(TOPICS.map(topic => [topic.id, topic]));
 const topicIdsByLegacyName = new Map(TOPICS.map(topic => [topic.name, topic.id]));
 const SESSION_TYPES = Object.freeze({
   quick: Object.freeze({ id: "quick", label: "Quick Practice", length: 15 }),
-  full: Object.freeze({ id: "full", label: "Full Practice", length: 30 })
+  longer: Object.freeze({ id: "longer", label: "Longer Practice", length: 30 }),
+  full: Object.freeze({ id: "full", label: "Full Practice", length: null })
 });
 
 // Presentation-only switch. Changing it requires a normal application redeployment.
@@ -5781,6 +5822,10 @@ const sessionSetup = document.getElementById("session-setup");
 const resumePrompt = document.getElementById("resume-prompt");
 const resumeCopy = document.getElementById("resume-copy");
 const sessionTopic = document.getElementById("session-topic");
+const quickPractice = document.getElementById("quick-practice");
+const practiceMenu = document.getElementById("practice-menu");
+const practiceMenuToggle = document.getElementById("practice-menu-toggle");
+const practiceMenuList = document.getElementById("practice-menu-list");
 const sessionView = document.getElementById("session-view");
 const sessionProgress = document.getElementById("session-progress");
 const sessionTopicLabel = document.getElementById("session-topic-label");
@@ -5898,7 +5943,7 @@ function beginSession({ sessionType, requestedLength, topicId, poolIds, previous
     .map(cardId);
   const nextSession = createSessionState({
     sessionType,
-    requestedLength,
+    requestedLength: requestedLength ?? eligibleIds.length,
     topicId,
     eligibleIds,
     previousIds,
@@ -6291,12 +6336,36 @@ document.querySelectorAll("[data-session-type]").forEach(button => {
   button.addEventListener("click", () => {
     const type = SESSION_TYPES[button.dataset.sessionType];
     if (!type) return;
+    setPracticeMenuOpen(false);
     beginSession({
       sessionType: type.id,
       requestedLength: type.length,
       topicId: sessionTopic.value
     });
   });
+});
+
+function setPracticeMenuOpen(open) {
+  practiceMenuList.hidden = !open;
+  practiceMenuToggle.setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  const topicId = sessionTopic.value;
+  document.getElementById("full-practice-count").textContent =
+    `all ${CARDS.filter(card => topicId === "all" || card.topicId === topicId).length}`;
+}
+
+practiceMenuToggle.addEventListener("click", () => {
+  const open = practiceMenuList.hidden;
+  setPracticeMenuOpen(open);
+  if (open) practiceMenuList.querySelector(".practice-menu-item").focus();
+});
+practiceMenu.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || practiceMenuList.hidden) return;
+  setPracticeMenuOpen(false);
+  practiceMenuToggle.focus();
+});
+document.addEventListener("click", event => {
+  if (!practiceMenu.contains(event.target)) setPracticeMenuOpen(false);
 });
 
 document.getElementById("resume-session").addEventListener("click", showSession);
@@ -6404,6 +6473,9 @@ function renderAuthState(state) {
   authOpen.hidden = authenticated || state?.status === AIMLAuth.AUTH_STATES.loading;
   document.body.classList.toggle("can-sign-in", !authOpen.hidden && AIMLAuth.hasPublicAuthConfig(window.AIML_AUTH_CONFIG));
   authSignOut.hidden = !authenticated;
+  quickPractice.hidden = authenticated;
+  practiceMenu.hidden = !authenticated;
+  if (!authenticated) setPracticeMenuOpen(false);
   if (state?.status === AIMLAuth.AUTH_STATES.loading) authStatus.textContent = "Checking sign-in status…";
   else if (state?.status === AIMLAuth.AUTH_STATES.error) authStatus.textContent = authenticated
     ? `${friendlyAuthLabel(identity)} · connection issue`

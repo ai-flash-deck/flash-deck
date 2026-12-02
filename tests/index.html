@@ -132,8 +132,8 @@
         const session = api.createSessionState({ sessionType: "quick", requestedLength: api.SESSION_TYPES.quick.length, topicId: "all", eligibleIds: ids });
         assert(session.cardIds.length <= 15);
       });
-      test("T5: Full Practice selects at most 30 questions", () => {
-        const session = api.createSessionState({ sessionType: "full", requestedLength: api.SESSION_TYPES.full.length, topicId: "all", eligibleIds: ids });
+      test("T5: Longer Practice selects at most 30 questions", () => {
+        const session = api.createSessionState({ sessionType: "longer", requestedLength: api.SESSION_TYPES.longer.length, topicId: "all", eligibleIds: ids });
         assert(session.cardIds.length <= 30);
       });
       test("T6: a small topic pool uses only available questions", () => {
@@ -718,7 +718,37 @@
       test("T81: anonymous study controls remain available without authentication", () => {
         equal(app.document.getElementById("auth-status").textContent, "Practice without an account");
         assert(!app.document.querySelector('[data-session-type="quick"]').disabled);
-        equal(app.document.querySelector('[data-session-type="full"]'), null);
+        assert(!app.document.getElementById("quick-practice").hidden);
+        assert(app.document.getElementById("practice-menu").hidden);
+      });
+      test("T175: signed-in users choose Quick, Longer, or Full Practice from a menu", () => {
+        app.eval('renderAuthState({ status: "authenticated", identity: { userId: "user_menu" }, error: null })');
+        try {
+          assert(app.document.getElementById("quick-practice").hidden);
+          assert(!app.document.getElementById("practice-menu").hidden);
+          const labels = [...app.document.querySelectorAll("#practice-menu-list [data-session-type]")].map(item => item.dataset.sessionType);
+          equal(labels, ["quick", "longer", "full"]);
+        } finally {
+          app.eval('renderAuthState({ status: "anonymous", identity: null, error: null })');
+        }
+        assert(app.document.getElementById("practice-menu").hidden);
+      });
+      test("T176: Full Practice includes every card in the selected topic", () => {
+        app.eval('renderAuthState({ status: "authenticated", identity: { userId: "user_menu" }, error: null })');
+        try {
+          const select = app.document.getElementById("session-topic");
+          select.value = topic.id;
+          app.document.getElementById("practice-menu-toggle").click();
+          equal(app.document.getElementById("full-practice-count").textContent, `all ${topicQuestionIds.length}`);
+          app.document.querySelector('#practice-menu-list [data-session-type="full"]').click();
+          const started = app.eval("session");
+          equal([started.sessionType, started.cardIds.length], ["full", topicQuestionIds.length]);
+          assert(started.cardIds.every(id => api.cardsById.get(id).topicId === topic.id));
+          assert(app.document.getElementById("practice-menu-list").hidden);
+        } finally {
+          app.eval('session = null; storageRepository.remove(SESSION_KEY); showDeck(); renderAuthState({ status: "anonymous", identity: null, error: null })');
+          app.document.getElementById("session-topic").value = "all";
+        }
       });
       test("T82: expired or invalid auth callbacks are detected safely", () => {
         const detect = app.eval("hasAuthCallbackError");
