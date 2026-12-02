@@ -502,16 +502,6 @@
     align-items: center;
     gap: 10px;
   }
-  .session-pause {
-    padding: 0;
-    border: 0;
-    color: var(--teal);
-    background: transparent;
-    font: inherit;
-    cursor: pointer;
-  }
-  .session-pause:hover { text-decoration: underline; }
-  .session-pause:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
   .session-progress-track {
     height: 4px;
     margin-bottom: 18px;
@@ -1034,8 +1024,8 @@
     <div class="session-topline">
       <strong id="session-progress"></strong>
       <div class="session-topline-meta">
-        <span id="session-topic-label"></span>
-        <button class="session-pause" id="pause-session" type="button">Pause</button>
+        <span id="session-topic-label" hidden></span>
+        <button class="session-button secondary" id="pause-session" type="button">Pause</button>
       </div>
     </div>
     <div class="session-progress-track" aria-hidden="true">
@@ -6022,7 +6012,8 @@ function showSession() {
   sessionSummary.hidden = true;
   sessionView.hidden = false;
   sessionProgress.textContent = `Question ${session.position + 1} of ${session.cardIds.length}`;
-  sessionTopicLabel.textContent = topicsById.get(session.topicId)?.name || "Weak Areas";
+  sessionTopicLabel.hidden = session.sessionType !== "weak";
+  sessionTopicLabel.textContent = sessionTopicLabel.hidden ? "" : "Weak Areas";
   sessionProgressBar.style.width = `${((session.position + 1) / session.cardIds.length) * 100}%`;
   sessionCardHost.innerHTML = "";
   sessionCardHost.appendChild(makeCard(card, {
