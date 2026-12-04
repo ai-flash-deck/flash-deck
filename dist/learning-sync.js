@@ -252,7 +252,7 @@
       return persist(candidate);
     }
 
-    function mergeRemote(userId, remoteEvents) {
+    function mergeRemote(userId, remoteEvents, { prunableIds = null } = {}) {
       const candidate = clone(state);
       const bucket = ensureUser(candidate, userId);
       const byId = new Map(bucket.assessmentEvents.map(event => [event.id, event]));
@@ -287,12 +287,12 @@
         bucket.pendingEventIds = bucket.pendingEventIds.filter(id => id !== remoteEvent.id);
         summary.conflicts++;
       });
-      // A synced event missing from the complete remote history was deleted by a
-      // progress reset on another device.
+      // An event already synced before the remote history was fetched, but missing
+      // from it, was deleted by a progress reset on another device.
       const pendingIds = new Set(bucket.pendingEventIds);
       const remoteIds = new Set((Array.isArray(remoteEvents) ? remoteEvents : []).map(event => event?.id));
-      const kept = bucket.assessmentEvents.filter(event => remoteIds.has(event.id) || pendingIds.has(event.id)
-        || bucket.conflicts[event.id] || !isSyncEligibleEvent(event));
+      const kept = bucket.assessmentEvents.filter(event => !prunableIds?.has(event.id) || remoteIds.has(event.id)
+        || pendingIds.has(event.id) || bucket.conflicts[event.id] || !isSyncEligibleEvent(event));
       summary.removed = bucket.assessmentEvents.length - kept.length;
       bucket.assessmentEvents = kept;
       summary.ok = persist(candidate);
@@ -435,13 +435,15 @@
       const capturedGeneration = generation;
       restoreFlight = (async () => {
         onStatus("loading");
+        const pendingIds = new Set(localRepository.pending(userId).map(event => event.id));
+        const syncedIds = new Set(localRepository.list(userId).map(event => event.id).filter(id => !pendingIds.has(id)));
         const loaded = await remoteRepository.loadOwnEvents();
         if (!isCurrent(userId, capturedGeneration)) return { status: "stale" };
         if (loaded.status !== "loaded") {
           onStatus(localRepository.pending(userId).length ? "waiting" : "failed");
           return { status: "failed", errorCode: loaded.errorCode };
         }
-        const merged = localRepository.mergeRemote(userId, loaded.events);
+        const merged = localRepository.mergeRemote(userId, loaded.events, { prunableIds: syncedIds });
         if (!merged.ok) {
           onStatus("failed");
           return { status: "failed", errorCode: "local_write_failed" };

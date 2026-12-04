@@ -953,9 +953,12 @@
         repository.append("user_a", synced, { pending: true });
         repository.markSynced("user_a", [synced.id]);
         repository.append("user_a", unsynced, { pending: true });
-        const result = repository.mergeRemote("user_a", []);
+        const syncedLater = eventRecord(ids[2], "known");
+        repository.append("user_a", syncedLater, { pending: true });
+        repository.markSynced("user_a", [syncedLater.id]);
+        const result = repository.mergeRemote("user_a", [], { prunableIds: new Set([synced.id, unsynced.id]) });
         equal([result.ok, result.removed], [true, 1]);
-        equal(repository.list("user_a").map(event => event.id), [unsynced.id]);
+        equal(repository.list("user_a").map(event => event.id), [unsynced.id, syncedLater.id]);
       });
 
       test("T101: conflict quarantine preserves local and remote payloads without pending sync", () => {
