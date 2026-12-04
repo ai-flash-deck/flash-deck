@@ -89,7 +89,19 @@
       return { status: "loaded", events };
     }
 
-    return Object.freeze({ loadOwnEvents, insertOwnEvent, findOwnEvent });
+    async function deleteOwnEvents() {
+      // Row-level security limits the delete to the signed-in user's rows; the
+      // filter is required because the Data API rejects unfiltered deletes.
+      const response = await client
+        .from(TABLE)
+        .delete()
+        .neq("id", "");
+      return response.error
+        ? { status: "failed", errorCode: safeErrorCode(response.error) }
+        : { status: "deleted" };
+    }
+
+    return Object.freeze({ loadOwnEvents, insertOwnEvent, findOwnEvent, deleteOwnEvents });
   }
 
   global.AIMLRemoteAssessments = Object.freeze({

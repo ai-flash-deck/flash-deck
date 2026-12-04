@@ -337,6 +337,13 @@
       return { ok, claimed: ok ? claimed : 0, conflicts: ok ? conflicts : 0 };
     }
 
+    function clearUser(userId) {
+      if (typeof userId !== "string" || !userId || userId === ANONYMOUS_OWNER) return false;
+      const candidate = clone(state);
+      candidate.users[userId] = createEmptyBucket();
+      return persist(candidate);
+    }
+
     function conflictCount(userId) {
       return Object.keys(bucketFor(state, userId).conflicts || {}).length;
     }
@@ -351,6 +358,7 @@
       shouldPromptClaim,
       declineAnonymous,
       claimAnonymous,
+      clearUser,
       conflictCount,
       snapshot: () => clone(state)
     });
@@ -450,11 +458,29 @@
       return { status: synchronized.status, claimed, synchronized };
     }
 
+    async function resetForUser(userId) {
+      if (!userId || userId !== activeUserId) return { status: "stale" };
+      const capturedGeneration = generation;
+      await Promise.allSettled([syncFlight, restoreFlight]);
+      if (!isCurrent(userId, capturedGeneration)) return { status: "stale" };
+      const deleted = await remoteRepository.deleteOwnEvents();
+      if (!isCurrent(userId, capturedGeneration)) return { status: "stale" };
+      if (deleted.status !== "deleted") return { status: "failed", errorCode: deleted.errorCode };
+      if (!localRepository.clearUser(userId)) {
+        onStatus("failed");
+        return { status: "failed", errorCode: "local_write_failed" };
+      }
+      onHistoryChanged(userId);
+      onStatus("saved");
+      return { status: "reset" };
+    }
+
     return Object.freeze({
       activate,
       restoreForUser,
       syncPending,
       claimAndSyncAnonymous,
+      resetForUser,
       getActiveUserId: () => activeUserId,
       getGeneration: () => generation
     });

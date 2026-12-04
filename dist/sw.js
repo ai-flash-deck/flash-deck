@@ -3,15 +3,15 @@
  * Bump CACHE_VERSION whenever you change index.html or any asset so clients
  * pick up the new files instead of serving stale ones.
  */
-const CACHE_VERSION = "aiml-deck-v26";
+const CACHE_VERSION = "aiml-deck-v27";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./feedback-config.js?v=26",
-  "./auth-config.js?v=26",
-  "./auth-service.js?v=26",
-  "./learning-sync.js?v=26",
-  "./remote-assessment-repository.js?v=26",
+  "./feedback-config.js?v=27",
+  "./auth-config.js?v=27",
+  "./auth-service.js?v=27",
+  "./learning-sync.js?v=27",
+  "./remote-assessment-repository.js?v=27",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

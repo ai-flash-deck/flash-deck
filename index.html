@@ -298,6 +298,11 @@
     gap: 12px;
   }
   .progress-heading-row[hidden] { display: none; }
+  .progress-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+  .session-button.quiet { border-color: var(--panel-line); color: var(--muted); }
+  .session-button.quiet:hover { border-color: #e5484d; color: #ffb4a8; }
+  .session-button.danger { border-color: #e5484d; color: #fff; background: #c93c41; }
+  .session-button.danger:hover { background: #e5484d; }
   .progress-panel h2 { margin: 0; color: var(--light); font-size: 1rem; }
   .progress-metrics {
     display: grid;
@@ -945,6 +950,7 @@
     .auth-actions { margin-top: 20px; }
     .progress-heading-row { align-items: stretch; flex-direction: column; }
     .progress-heading-row .session-button { width: 100%; }
+    .progress-actions { flex-direction: column; }
     .progress-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .topic-progress-row { display: grid; gap: 3px; }
     .topic-progress-row span:last-child { text-align: left; }
@@ -1026,6 +1032,18 @@
     </div>
   </dialog>
 
+  <dialog class="auth-dialog" id="reset-dialog" aria-labelledby="reset-heading">
+    <div class="auth-dialog-content">
+      <h2 id="reset-heading">Reset your progress?</h2>
+      <p class="session-copy">This permanently deletes your progress on all devices. This can't be undone.</p>
+      <div class="claim-actions">
+        <button class="session-button secondary" id="reset-cancel" type="button">Cancel</button>
+        <button class="session-button danger" id="reset-confirm" type="button">Delete progress</button>
+      </div>
+      <p class="auth-message" id="reset-message" role="status"></p>
+    </div>
+  </dialog>
+
   <section class="session-panel" id="session-panel" aria-labelledby="session-heading">
     <div id="resume-prompt" class="resume-prompt" hidden>
       <div>
@@ -1095,7 +1113,10 @@
   <section class="progress-panel" id="progress-panel" aria-labelledby="progress-heading">
     <div class="progress-heading-row" id="progress-heading-row">
       <h2 id="progress-heading">Your progress</h2>
-      <button class="session-button" id="progress-practice-weak" type="button" hidden>Practice Weak Areas</button>
+      <div class="progress-actions">
+        <button class="session-button" id="progress-practice-weak" type="button" hidden>Practice Weak Areas</button>
+        <button class="session-button quiet" id="progress-reset" type="button" hidden>Reset progress</button>
+      </div>
     </div>
     <p class="session-copy" id="progress-empty">Start practicing to build your progress.</p>
     <div class="progress-metrics" id="progress-metrics" hidden>
@@ -1132,11 +1153,11 @@
   </div>
 </div>
 
-<script src="feedback-config.js?v=26"></script>
-<script src="auth-config.js?v=26"></script>
-<script src="auth-service.js?v=26"></script>
-<script src="learning-sync.js?v=26"></script>
-<script src="remote-assessment-repository.js?v=26"></script>
+<script src="feedback-config.js?v=27"></script>
+<script src="auth-config.js?v=27"></script>
+<script src="auth-service.js?v=27"></script>
+<script src="learning-sync.js?v=27"></script>
+<script src="remote-assessment-repository.js?v=27"></script>
 <script>
 /**
  * @typedef {"known" | "needs_review"} AssessmentResult
@@ -5845,6 +5866,7 @@ const topicProgress = document.getElementById("topic-progress");
 const topicProgressInvitation = document.getElementById("topic-progress-invitation");
 const topicProgressSignIn = document.getElementById("topic-progress-signin");
 const progressPracticeWeak = document.getElementById("progress-practice-weak");
+const progressReset = document.getElementById("progress-reset");
 const learningHistoryStatus = document.getElementById("learning-history-status");
 const learningHistoryHeading = document.getElementById("learning-history-heading");
 const learningHistoryDescription = document.getElementById("learning-history-description");
@@ -5991,6 +6013,7 @@ function renderProgress({
     topicProgress.hidden = true;
     topicProgressInvitation.hidden = true;
     progressPracticeWeak.hidden = true;
+    progressReset.hidden = true;
     topicProgress.innerHTML = "";
     return null;
   }
@@ -6006,6 +6029,7 @@ function renderProgress({
   progressPracticeWeak.title = progressPracticeWeak.disabled
     ? "Questions you mark \"Didn't Know\" will show up here"
     : "";
+  progressReset.hidden = !currentLearningUserId || !hasProgress;
   if (!hasProgress) {
     topicProgress.innerHTML = "";
     return overall;
@@ -6425,6 +6449,10 @@ const claimDialog = document.getElementById("claim-dialog");
 const claimImport = document.getElementById("claim-import");
 const claimDecline = document.getElementById("claim-decline");
 const claimMessage = document.getElementById("claim-message");
+const resetDialog = document.getElementById("reset-dialog");
+const resetCancel = document.getElementById("reset-cancel");
+const resetConfirm = document.getElementById("reset-confirm");
+const resetMessage = document.getElementById("reset-message");
 let authService = null;
 let remoteAssessmentRepository = null;
 let syncCoordinator = null;
@@ -6552,6 +6580,7 @@ async function applyAuthLearningState(state) {
   if (syncCoordinator) syncCoordinator.activate(null);
   refreshActiveProgress(AIMLLearningSync.ANONYMOUS_OWNER);
   closeClaimDialog();
+  closeResetDialog();
   renderSyncState("idle");
   renderProgress();
 }
@@ -6723,6 +6752,46 @@ claimDecline.addEventListener("click", () => {
     return;
   }
   closeClaimDialog();
+});
+
+function closeResetDialog() {
+  if (!resetDialog.hasAttribute("open")) return;
+  if (typeof resetDialog.close === "function") resetDialog.close();
+  else resetDialog.removeAttribute("open");
+}
+
+progressReset.addEventListener("click", () => {
+  resetMessage.className = "auth-message";
+  resetMessage.textContent = "";
+  resetConfirm.disabled = false;
+  resetCancel.disabled = false;
+  if (typeof resetDialog.showModal === "function") resetDialog.showModal();
+  else resetDialog.setAttribute("open", "");
+});
+
+resetCancel.addEventListener("click", closeResetDialog);
+
+resetConfirm.addEventListener("click", async () => {
+  const userId = currentLearningUserId;
+  if (!userId || !syncCoordinator) return;
+  resetConfirm.disabled = true;
+  resetCancel.disabled = true;
+  resetMessage.className = "auth-message";
+  resetMessage.textContent = "Deleting your progress…";
+  const result = await syncCoordinator.resetForUser(userId);
+  if (currentLearningUserId !== userId) return closeResetDialog();
+  if (result.status !== "reset") {
+    resetMessage.className = "auth-message error";
+    resetMessage.textContent = "Your progress couldn't be deleted. Check your connection and try again.";
+    resetConfirm.disabled = false;
+    resetCancel.disabled = false;
+    return;
+  }
+  session = null;
+  storageRepository.remove(SESSION_KEY);
+  refreshActiveProgress(userId);
+  showDeck();
+  closeResetDialog();
 });
 
 window.addEventListener("online", () => {
