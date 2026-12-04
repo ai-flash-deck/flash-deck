@@ -946,6 +946,18 @@
         equal(repository.list("user_a").map(event => event.id), [local.id, remote.id]);
       });
 
+      test("T183: remote merge drops synced local events that a reset on another device deleted", () => {
+        const repository = createLocalRepository();
+        const synced = eventRecord(ids[0], "known");
+        const unsynced = eventRecord(ids[1], "needs_review");
+        repository.append("user_a", synced, { pending: true });
+        repository.markSynced("user_a", [synced.id]);
+        repository.append("user_a", unsynced, { pending: true });
+        const result = repository.mergeRemote("user_a", []);
+        equal([result.ok, result.removed], [true, 1]);
+        equal(repository.list("user_a").map(event => event.id), [unsynced.id]);
+      });
+
       test("T101: conflict quarantine preserves local and remote payloads without pending sync", () => {
         const repository = createLocalRepository();
         const local = eventRecord(ids[0], "known");

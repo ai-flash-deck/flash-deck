@@ -256,7 +256,7 @@
       const candidate = clone(state);
       const bucket = ensureUser(candidate, userId);
       const byId = new Map(bucket.assessmentEvents.map(event => [event.id, event]));
-      const summary = { ok: true, added: 0, matched: 0, conflicts: 0, invalid: 0 };
+      const summary = { ok: true, added: 0, matched: 0, conflicts: 0, invalid: 0, removed: 0 };
       (Array.isArray(remoteEvents) ? remoteEvents : []).forEach(remoteValue => {
         const remoteEvent = normalizeEvent(remoteValue);
         if (!remoteEvent) { summary.invalid++; return; }
@@ -287,6 +287,14 @@
         bucket.pendingEventIds = bucket.pendingEventIds.filter(id => id !== remoteEvent.id);
         summary.conflicts++;
       });
+      // A synced event missing from the complete remote history was deleted by a
+      // progress reset on another device.
+      const pendingIds = new Set(bucket.pendingEventIds);
+      const remoteIds = new Set((Array.isArray(remoteEvents) ? remoteEvents : []).map(event => event?.id));
+      const kept = bucket.assessmentEvents.filter(event => remoteIds.has(event.id) || pendingIds.has(event.id)
+        || bucket.conflicts[event.id] || !isSyncEligibleEvent(event));
+      summary.removed = bucket.assessmentEvents.length - kept.length;
+      bucket.assessmentEvents = kept;
       summary.ok = persist(candidate);
       return summary;
     }
