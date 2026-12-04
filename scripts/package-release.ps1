@@ -46,8 +46,8 @@ foreach ($relativePath in $runtimeFiles + $iconFiles) {
 
 if ($Mode -eq "Recovery") {
   $utf8NoBom = [Text.UTF8Encoding]::new($false)
-  $productionVersion = "v=26"
-  $recoveryVersion = "v=26-recovery-3"
+  $productionVersion = "v=27"
+  $recoveryVersion = "v=27-recovery-3"
 
   $indexPath = Join-Path $outputPath "index.html"
   $index = [IO.File]::ReadAllText($indexPath)
@@ -60,10 +60,10 @@ if ($Mode -eq "Recovery") {
 
   $workerPath = Join-Path $outputPath "sw.js"
   $worker = [IO.File]::ReadAllText($workerPath)
-  if (-not $worker.Contains('const CACHE_VERSION = "aiml-deck-v26";')) {
-    throw "The recovery package expected production cache version aiml-deck-v26."
+  if (-not $worker.Contains('const CACHE_VERSION = "aiml-deck-v27";')) {
+    throw "The recovery package expected production cache version aiml-deck-v27."
   }
-  $worker = $worker.Replace('const CACHE_VERSION = "aiml-deck-v26";', 'const CACHE_VERSION = "aiml-deck-recovery-v3";')
+  $worker = $worker.Replace('const CACHE_VERSION = "aiml-deck-v27";', 'const CACHE_VERSION = "aiml-deck-recovery-v3";')
   $worker = $worker.Replace($productionVersion, $recoveryVersion)
   [IO.File]::WriteAllText($workerPath, $worker, $utf8NoBom)
 

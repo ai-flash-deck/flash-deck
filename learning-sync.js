@@ -252,11 +252,11 @@
       return persist(candidate);
     }
 
-    function mergeRemote(userId, remoteEvents) {
+    function mergeRemote(userId, remoteEvents, { prunableIds = null } = {}) {
       const candidate = clone(state);
       const bucket = ensureUser(candidate, userId);
       const byId = new Map(bucket.assessmentEvents.map(event => [event.id, event]));
-      const summary = { ok: true, added: 0, matched: 0, conflicts: 0, invalid: 0 };
+      const summary = { ok: true, added: 0, matched: 0, conflicts: 0, invalid: 0, removed: 0 };
       (Array.isArray(remoteEvents) ? remoteEvents : []).forEach(remoteValue => {
         const remoteEvent = normalizeEvent(remoteValue);
         if (!remoteEvent) { summary.invalid++; return; }
@@ -287,6 +287,14 @@
         bucket.pendingEventIds = bucket.pendingEventIds.filter(id => id !== remoteEvent.id);
         summary.conflicts++;
       });
+      // An event already synced before the remote history was fetched, but missing
+      // from it, was deleted by a progress reset on another device.
+      const pendingIds = new Set(bucket.pendingEventIds);
+      const remoteIds = new Set((Array.isArray(remoteEvents) ? remoteEvents : []).map(event => event?.id));
+      const kept = bucket.assessmentEvents.filter(event => !prunableIds?.has(event.id) || remoteIds.has(event.id)
+        || pendingIds.has(event.id) || bucket.conflicts[event.id] || !isSyncEligibleEvent(event));
+      summary.removed = bucket.assessmentEvents.length - kept.length;
+      bucket.assessmentEvents = kept;
       summary.ok = persist(candidate);
       return summary;
     }
@@ -337,6 +345,13 @@
       return { ok, claimed: ok ? claimed : 0, conflicts: ok ? conflicts : 0 };
     }
 
+    function clearUser(userId) {
+      if (typeof userId !== "string" || !userId || userId === ANONYMOUS_OWNER) return false;
+      const candidate = clone(state);
+      candidate.users[userId] = createEmptyBucket();
+      return persist(candidate);
+    }
+
     function conflictCount(userId) {
       return Object.keys(bucketFor(state, userId).conflicts || {}).length;
     }
@@ -351,6 +366,7 @@
       shouldPromptClaim,
       declineAnonymous,
       claimAnonymous,
+      clearUser,
       conflictCount,
       snapshot: () => clone(state)
     });
@@ -419,13 +435,15 @@
       const capturedGeneration = generation;
       restoreFlight = (async () => {
         onStatus("loading");
+        const pendingIds = new Set(localRepository.pending(userId).map(event => event.id));
+        const syncedIds = new Set(localRepository.list(userId).map(event => event.id).filter(id => !pendingIds.has(id)));
         const loaded = await remoteRepository.loadOwnEvents();
         if (!isCurrent(userId, capturedGeneration)) return { status: "stale" };
         if (loaded.status !== "loaded") {
           onStatus(localRepository.pending(userId).length ? "waiting" : "failed");
           return { status: "failed", errorCode: loaded.errorCode };
         }
-        const merged = localRepository.mergeRemote(userId, loaded.events);
+        const merged = localRepository.mergeRemote(userId, loaded.events, { prunableIds: syncedIds });
         if (!merged.ok) {
           onStatus("failed");
           return { status: "failed", errorCode: "local_write_failed" };
@@ -450,11 +468,29 @@
       return { status: synchronized.status, claimed, synchronized };
     }
 
+    async function resetForUser(userId) {
+      if (!userId || userId !== activeUserId) return { status: "stale" };
+      const capturedGeneration = generation;
+      await Promise.allSettled([syncFlight, restoreFlight]);
+      if (!isCurrent(userId, capturedGeneration)) return { status: "stale" };
+      const deleted = await remoteRepository.deleteOwnEvents();
+      if (!isCurrent(userId, capturedGeneration)) return { status: "stale" };
+      if (deleted.status !== "deleted") return { status: "failed", errorCode: deleted.errorCode };
+      if (!localRepository.clearUser(userId)) {
+        onStatus("failed");
+        return { status: "failed", errorCode: "local_write_failed" };
+      }
+      onHistoryChanged(userId);
+      onStatus("saved");
+      return { status: "reset" };
+    }
+
     return Object.freeze({
       activate,
       restoreForUser,
       syncPending,
       claimAndSyncAnonymous,
+      resetForUser,
       getActiveUserId: () => activeUserId,
       getGeneration: () => generation
     });

@@ -224,7 +224,7 @@ dependency-free PWA; packaging is a deterministic copy step rather than a runtim
 build system.
 
 All local JavaScript tags and service-worker app-shell entries use the same explicit
-asset version. Cache `aiml-deck-v26` requests `?v=26` scripts, so the existing v25
+asset version. Cache `aiml-deck-v27` requests `?v=27` scripts, so the existing v26
 cache entries cannot satisfy a new page's script requests. The
 new worker pre-caches the coherent shell, activates immediately, deletes older named
 caches, and claims clients. Cross-origin authentication and data traffic remains
@@ -260,7 +260,9 @@ The shared configured Supabase client is passed separately to `authService` and
 `remote-assessment-repository.js`. The remote repository is the only component
 that queries `public.assessment_events`. It fetches every page of the signed-in
 user's RLS-filtered rows and inserts immutable event payloads without `user_id`.
-It never performs update, delete, or blind upsert operations.
+For "Reset progress" it deletes all of the signed-in user's rows (RLS-limited;
+see `202612030001_allow_own_assessment_event_delete.sql`). It never performs
+update or blind upsert operations.
 
 Authenticated assessments are local-first: append to that user's bucket, persist
 the event ID as pending, then request synchronization. Insert success removes only
