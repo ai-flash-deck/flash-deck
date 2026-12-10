@@ -207,6 +207,10 @@
     }
   }
 
+  // Pinned Supabase build; the integrity hash makes the browser refuse any other file.
+  const SUPABASE_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
+  const SUPABASE_LIBRARY_INTEGRITY = "sha384-WmjsOVSSw3JNqIKfmDU35+uddOzBdP9PlYIWCg7xdnVOesjWVGpRcooOVheFFwH4";
+
   function loadSupabaseLibrary(documentRef = global.document) {
     if (global.supabase && typeof global.supabase.createClient === "function") return Promise.resolve(global.supabase);
     return new Promise((resolve, reject) => {
@@ -217,7 +221,8 @@
         return;
       }
       const script = documentRef.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
+      script.src = SUPABASE_LIBRARY_URL;
+      script.integrity = SUPABASE_LIBRARY_INTEGRITY;
       script.crossOrigin = "anonymous";
       script.dataset.supabaseClient = "";
       script.onload = () => resolve(global.supabase);
@@ -230,7 +235,7 @@
     if (!hasPublicAuthConfig(config)) return null;
     const library = await loadSupabaseLibrary(options.documentRef);
     const client = library.createClient(config.supabaseUrl, config.supabasePublishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
     });
     return Object.freeze({ client, authService: createAuthService(client, options) });
   }
@@ -248,6 +253,7 @@
     createAuthService,
     createConfiguredAuthContext,
     createConfiguredAuthService,
-    hasPublicAuthConfig
+    hasPublicAuthConfig,
+    loadSupabaseLibrary
   });
 })(window);

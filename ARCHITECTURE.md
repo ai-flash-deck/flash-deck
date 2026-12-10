@@ -217,14 +217,14 @@ study continue.
 ### Release packaging, cache coherence, and recovery
 
 Production hosting publishes the checked-in `dist/` directory declared by
-`netlify.toml`. `scripts/package-release.ps1` recreates it from an eleven-file runtime
+`netlify.toml`. `scripts/package-release.ps1` recreates it from a twelve-file runtime
 allowlist, excluding tests, internal documentation, database migrations, development
 scripts, local profiles, and Git metadata. The browser application remains a static,
 dependency-free PWA; packaging is a deterministic copy step rather than a runtime
 build system.
 
 All local JavaScript tags and service-worker app-shell entries use the same explicit
-asset version. Cache `aiml-deck-v27` requests `?v=27` scripts, so the existing v26
+asset version. Cache `aiml-deck-v28` requests `?v=28` scripts, so the existing v27
 cache entries cannot satisfy a new page's script requests. The
 new worker pre-caches the coherent shell, activates immediately, deletes older named
 caches, and claims clients. Cross-origin authentication and data traffic remains

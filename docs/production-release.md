@@ -34,9 +34,9 @@ change in `dist/`.
 
 ## Service-worker upgrade behavior
 
-The schema-5 release uses cache `aiml-deck-v27`. Every local JavaScript request in
+The schema-5 release uses cache `aiml-deck-v28`. Every local JavaScript request in
 `index.html` and every corresponding service-worker app-shell entry uses the same
-`?v=27` URL.
+`?v=28` URL.
 
 Cache matching includes the query string, so the deployed v26 worker cannot answer
 the new v27 requests with old application scripts. It must fetch the coherent v27
@@ -61,7 +61,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps
 This creates ignored local directory `recovery-dist/`. It uses the production
 schema-5 application and persistence implementation unchanged, replaces the public
 authentication configuration with an empty configuration, and uses isolated
-`v=27-recovery-3` asset URLs plus cache `aiml-deck-recovery-v3`.
+`v=28-recovery-4` asset URLs plus cache `aiml-deck-recovery-v4`.
 
 Use this artifact only as an emergency roll-forward deployment when the schema-5
 production application is unusable and a normal hotfix cannot be published quickly.
