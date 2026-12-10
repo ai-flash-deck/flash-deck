@@ -21,7 +21,8 @@ $runtimeFiles = @(
   "learning-sync.js",
   "remote-assessment-repository.js",
   "sw.js",
-  "manifest.json"
+  "manifest.json",
+  "_headers"
 )
 $iconFiles = @(
   "icons/icon-192.png",

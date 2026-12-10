@@ -1153,11 +1153,11 @@
   </div>
 </div>
 
-<script src="feedback-config.js?v=27"></script>
-<script src="auth-config.js?v=27"></script>
-<script src="auth-service.js?v=27"></script>
-<script src="learning-sync.js?v=27"></script>
-<script src="remote-assessment-repository.js?v=27"></script>
+<script src="feedback-config.js?v=28"></script>
+<script src="auth-config.js?v=28"></script>
+<script src="auth-service.js?v=28"></script>
+<script src="learning-sync.js?v=28"></script>
+<script src="remote-assessment-repository.js?v=28"></script>
 <script>
 /**
  * @typedef {"known" | "needs_review"} AssessmentResult
@@ -6482,6 +6482,14 @@ function authRedirectUrl() {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
+function hasUnusedAuthCode(href) {
+  try {
+    return new URL(href).searchParams.has("code");
+  } catch (_error) {
+    return false;
+  }
+}
+
 function hasAuthCallbackError(href) {
   try {
     const url = new URL(href);
@@ -6646,6 +6654,11 @@ async function initializeAuthentication() {
       showAuthDialog();
       authMessage.className = "auth-message error";
       authMessage.textContent = "This sign-in link is invalid or expired. Request a new link and try again.";
+      window.history.replaceState({}, document.title, authRedirectUrl());
+    } else if (hasUnusedAuthCode(window.location.href) && authService.getState().status !== AIMLAuth.AUTH_STATES.authenticated) {
+      showAuthDialog();
+      authMessage.className = "auth-message error";
+      authMessage.textContent = "This sign-in link couldn't be used. Open it in the same browser you requested it from, or request a new link.";
       window.history.replaceState({}, document.title, authRedirectUrl());
     }
   } catch (error) {

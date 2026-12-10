@@ -961,6 +961,64 @@
         equal(repository.list("user_a").map(event => event.id), [unsynced.id, syncedLater.id]);
       });
 
+      test("T184: the Supabase library loads only with its pinned integrity hash", async () => {
+        const originalLibrary = app.supabase;
+        delete app.supabase;
+        let appended = null;
+        const documentRef = {
+          querySelector: () => null,
+          createElement: () => ({ dataset: {} }),
+          head: { appendChild(node) { appended = node; } }
+        };
+        try {
+          const pending = authApi.loadSupabaseLibrary(documentRef);
+          assert(appended, "the library script was not added");
+          equal([appended.src, appended.crossOrigin], ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js", "anonymous"]);
+          assert(/^sha384-[A-Za-z0-9+/]{64}$/.test(appended.integrity), "the library script has no integrity hash");
+          app.supabase = { createClient() {} };
+          appended.onload();
+          assert((await pending) === app.supabase);
+        } finally {
+          if (originalLibrary === undefined) delete app.supabase;
+          else app.supabase = originalLibrary;
+        }
+      });
+
+      test("T185: the configured Supabase client uses the PKCE sign-in flow", async () => {
+        const originalLibrary = app.supabase;
+        let options = null;
+        app.supabase = { createClient: (_url, _key, clientOptions) => { options = clientOptions; return fakeAuthClient().client; } };
+        try {
+          await authApi.createConfiguredAuthContext({ supabaseUrl: "https://project.supabase.co", supabasePublishableKey: "public_key" });
+          equal([options.auth.flowType, options.auth.detectSessionInUrl, options.auth.persistSession], ["pkce", true, true]);
+        } finally {
+          if (originalLibrary === undefined) delete app.supabase;
+          else app.supabase = originalLibrary;
+        }
+      });
+
+      test("T186: production headers block framing and limit scripts and connections", async () => {
+        const [headers, source] = await Promise.all([fetchText("../dist/_headers"), fetchText("../_headers")]);
+        equal(headers, source);
+        [
+          "Content-Security-Policy: default-src 'self';",
+          "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/;",
+          "connect-src 'self' https://qgrkhsxzzuyiddglvhkb.supabase.co;",
+          "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'",
+          "X-Frame-Options: DENY", "X-Content-Type-Options: nosniff",
+          "Referrer-Policy: strict-origin-when-cross-origin"
+        ].forEach(fragment => assert(headers.includes(fragment), `missing header fragment ${fragment}`));
+      });
+
+      test("T187: an unexchanged PKCE code in the URL is detected for cleanup", () => {
+        const detect = app.eval("hasUnusedAuthCode");
+        equal([
+          detect("https://prepotter.com/?code=abc123"),
+          detect("https://prepotter.com/#grid"),
+          detect("not a url")
+        ], [true, false, false]);
+      });
+
       test("T101: conflict quarantine preserves local and remote payloads without pending sync", () => {
         const repository = createLocalRepository();
         const local = eventRecord(ids[0], "known");
@@ -1151,33 +1209,33 @@
       test("T116: production HTML references one consistent version of every local script", async () => {
         const html = await fetchText("../dist/index.html");
         const expected = [
-          "feedback-config.js?v=27", "auth-config.js?v=27", "auth-service.js?v=27",
-          "learning-sync.js?v=27", "remote-assessment-repository.js?v=27"
+          "feedback-config.js?v=28", "auth-config.js?v=28", "auth-service.js?v=28",
+          "learning-sync.js?v=28", "remote-assessment-repository.js?v=28"
         ];
         assert(expected.every(path => html.includes(`src="${path}"`)), "production script versions are inconsistent");
       });
 
       test("T117: production service worker caches the matching version and cleans old caches", async () => {
         const worker = await fetchText("../dist/sw.js");
-        assert(worker.includes('const CACHE_VERSION = "aiml-deck-v27";'));
+        assert(worker.includes('const CACHE_VERSION = "aiml-deck-v28";'));
         [
-          "./feedback-config.js?v=27", "./auth-config.js?v=27", "./auth-service.js?v=27",
-          "./learning-sync.js?v=27", "./remote-assessment-repository.js?v=27"
+          "./feedback-config.js?v=28", "./auth-config.js?v=28", "./auth-service.js?v=28",
+          "./learning-sync.js?v=28", "./remote-assessment-repository.js?v=28"
         ].forEach(path => assert(worker.includes(`"${path}"`), `missing worker entry ${path}`));
         assert(worker.includes("self.skipWaiting()"), "new worker does not activate promptly");
         assert(worker.includes("keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))"), "old caches are not removed");
         assert(worker.includes("self.clients.claim()"), "new worker does not claim open clients");
       });
 
-      test("T118: old v26 cache keys cannot satisfy the new application script requests", async () => {
+      test("T118: old v27 cache keys cannot satisfy the new application script requests", async () => {
         const html = await fetchText("../dist/index.html");
         const requested = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => `./${match[1]}`);
-        const oldV26Keys = new Set([
-          "./auth-config.js?v=26", "./auth-service.js?v=26",
-          "./learning-sync.js?v=26", "./remote-assessment-repository.js?v=26"
+        const oldV27Keys = new Set([
+          "./auth-config.js?v=27", "./auth-service.js?v=27",
+          "./learning-sync.js?v=27", "./remote-assessment-repository.js?v=27"
         ]);
         equal(requested.length, 5);
-        assert(requested.every(path => path.includes("?v=27") && !oldV26Keys.has(path)), "a v27 request reuses a v26 cache key");
+        assert(requested.every(path => path.includes("?v=28") && !oldV27Keys.has(path)), "a v28 request reuses a v27 cache key");
       });
 
       test("T119: emergency recovery package has isolated cache keys and disables cloud configuration", async () => {

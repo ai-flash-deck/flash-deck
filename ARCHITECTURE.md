@@ -217,7 +217,7 @@ study continue.
 ### Release packaging, cache coherence, and recovery
 
 Production hosting publishes the checked-in `dist/` directory declared by
-`netlify.toml`. `scripts/package-release.ps1` recreates it from an eleven-file runtime
+`netlify.toml`. `scripts/package-release.ps1` recreates it from a twelve-file runtime
 allowlist, excluding tests, internal documentation, database migrations, development
 scripts, local profiles, and Git metadata. The browser application remains a static,
 dependency-free PWA; packaging is a deterministic copy step rather than a runtime
