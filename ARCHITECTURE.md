@@ -224,7 +224,7 @@ dependency-free PWA; packaging is a deterministic copy step rather than a runtim
 build system.
 
 All local JavaScript tags and service-worker app-shell entries use the same explicit
-asset version. Cache `aiml-deck-v27` requests `?v=27` scripts, so the existing v26
+asset version. Cache `aiml-deck-v28` requests `?v=28` scripts, so the existing v27
 cache entries cannot satisfy a new page's script requests. The
 new worker pre-caches the coherent shell, activates immediately, deletes older named
 caches, and claims clients. Cross-origin authentication and data traffic remains
