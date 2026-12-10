@@ -6655,10 +6655,13 @@ async function initializeAuthentication() {
       authMessage.className = "auth-message error";
       authMessage.textContent = "This sign-in link is invalid or expired. Request a new link and try again.";
       window.history.replaceState({}, document.title, authRedirectUrl());
-    } else if (hasUnusedAuthCode(window.location.href) && authService.getState().status !== AIMLAuth.AUTH_STATES.authenticated) {
-      showAuthDialog();
-      authMessage.className = "auth-message error";
-      authMessage.textContent = "This sign-in link couldn't be used. Open it in the same browser you requested it from, or request a new link.";
+    } else if (hasUnusedAuthCode(window.location.href)) {
+      // Supabase removes the code after a successful exchange, so a remaining code means it failed.
+      if (authService.getState().status !== AIMLAuth.AUTH_STATES.authenticated) {
+        showAuthDialog();
+        authMessage.className = "auth-message error";
+        authMessage.textContent = "This sign-in link couldn't be used. Open it in the same browser you requested it from, or request a new link.";
+      }
       window.history.replaceState({}, document.title, authRedirectUrl());
     }
   } catch (error) {
