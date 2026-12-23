@@ -1019,6 +1019,54 @@
         ], [true, false, false]);
       });
 
+      test("T188: login and signup links are detected and only those parameters are removed", () => {
+        const intent = app.eval("readAuthLinkIntent");
+        const strip = app.eval("withoutAuthLinkParams");
+        equal([
+          intent("https://prepotter.com/?login=true"),
+          intent("https://prepotter.com/?signup=true&utm_source=site"),
+          intent("https://example.org/app/?login=TRUE"),
+          intent("https://prepotter.com/?login=false"),
+          intent("https://prepotter.com/"),
+          intent("not a url")
+        ], ["login", "signup", "login", null, null, null]);
+        equal([
+          strip("https://prepotter.com/?login=true&utm_source=site#grid"),
+          strip("https://example.org/app/?signup=true"),
+          strip("https://prepotter.com/?ref=a&signup=true&login=true"),
+          strip("https://prepotter.com/?login=false")
+        ], ["/?utm_source=site#grid", "/app/", "/?ref=a", "/?login=false"]);
+      });
+
+      test("T189: login and signup links open the sign-in popup when signed out and the practice screen when signed in", () => {
+        const doc = app.document;
+        const dialog = doc.getElementById("auth-dialog");
+        const apply = app.eval("applyAuthLinkIntent");
+        const close = app.eval("closeAuthDialog");
+        const originalUrl = app.location.href;
+        try {
+          app.history.replaceState(null, "", `${app.location.pathname}${app.location.search}&signup=true&ref=site`);
+          apply("signup", { status: "anonymous", identity: null });
+          equal([dialog.hasAttribute("open"), doc.getElementById("auth-heading").textContent], [true, "Create your AI/ML Interview Deck account"]);
+          const params = new URLSearchParams(app.location.search);
+          equal([params.has("signup"), params.get("ref"), params.has("regression-test")], [false, "site", true]);
+          close();
+
+          apply("login", { status: "anonymous", identity: null });
+          equal([dialog.hasAttribute("open"), doc.getElementById("auth-welcome").textContent], [true, "Welcome back"]);
+          close();
+
+          apply("login", { status: "authenticated", identity: { userId: "user_a" } });
+          equal([dialog.hasAttribute("open"), doc.getElementById("session-panel").hidden], [false, false]);
+
+          apply(null, { status: "anonymous", identity: null });
+          equal(dialog.hasAttribute("open"), false);
+        } finally {
+          close();
+          app.history.replaceState(null, "", originalUrl);
+        }
+      });
+
       test("T101: conflict quarantine preserves local and remote payloads without pending sync", () => {
         const repository = createLocalRepository();
         const local = eventRecord(ids[0], "known");
