@@ -460,6 +460,7 @@
 
   /* ---------- Study sessions ---------- */
   .session-panel {
+    scroll-margin-top: 96px;
     margin: 30px 0 26px;
     padding: 18px;
     border: 1px solid var(--panel-line);
@@ -1029,7 +1030,7 @@
 </head>
 <body>
 
-<header class="nav-wrap">
+<header class="nav-wrap" id="top">
   <nav class="site-nav" aria-label="Account">
     <a class="logo" href="./"><i aria-hidden="true"></i><span>PrepOtter</span></a>
     <div class="account-bar" aria-live="polite">
@@ -1042,7 +1043,7 @@
   </nav>
 </header>
 
-<div class="wrap" id="top">
+<div class="wrap">
   <header class="hero">
     <p class="eyebrow"><span class="sig">●</span> Machine Learning · Technical Interview Prep <span class="beta-badge" id="beta-badge" hidden>BETA</span></p>
     <h1>Prepare for your next <em>AI/ML technical interview.</em></h1>
