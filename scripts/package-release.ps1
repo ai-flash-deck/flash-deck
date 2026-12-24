@@ -29,14 +29,25 @@ $iconFiles = @(
   "icons/icon-512.png",
   "icons/maskable-512.png"
 )
-$allowedFiles = @($runtimeFiles + $iconFiles | Sort-Object)
+$fontFiles = @(
+  "fonts/Manrope-400-800.woff2",
+  "fonts/Fraunces-500-700.woff2",
+  "fonts/IBMPlexMono-400.woff2",
+  "fonts/IBMPlexMono-500.woff2",
+  "fonts/IBMPlexMono-600.woff2",
+  "fonts/OFL-manrope.txt",
+  "fonts/OFL-fraunces.txt",
+  "fonts/OFL-ibmplexmono.txt"
+)
+$allowedFiles = @($runtimeFiles + $iconFiles + $fontFiles | Sort-Object)
 
 if (Test-Path -LiteralPath $outputPath) {
   Remove-Item -LiteralPath $outputPath -Recurse -Force
 }
 New-Item -ItemType Directory -Path (Join-Path $outputPath "icons") -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $outputPath "fonts") -Force | Out-Null
 
-foreach ($relativePath in $runtimeFiles + $iconFiles) {
+foreach ($relativePath in $runtimeFiles + $iconFiles + $fontFiles) {
   $sourcePath = Join-Path $repoRoot $relativePath
   if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
     throw "Required runtime asset is missing: $relativePath"

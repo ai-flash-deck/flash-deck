@@ -1238,7 +1238,9 @@
         const required = [
           "index.html", "feedback-config.js", "auth-config.js", "auth-service.js", "learning-sync.js",
           "remote-assessment-repository.js", "sw.js", "manifest.json",
-          "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"
+          "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
+          "fonts/Manrope-400-800.woff2", "fonts/Fraunces-500-700.woff2", "fonts/IBMPlexMono-400.woff2",
+          "fonts/IBMPlexMono-500.woff2", "fonts/IBMPlexMono-600.woff2"
         ];
         const responses = await Promise.all(required.map(path => fetch(`../dist/${path}`, { cache: "no-store" })));
         assert(responses.every(response => response.ok), "one or more production assets are missing");

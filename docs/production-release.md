@@ -22,6 +22,7 @@ The command recreates `dist/` from an explicit allowlist. The output contains on
 - `sw.js`
 - `manifest.json`
 - the three required files in `icons/`
+- the self-hosted font files and their OFL licenses in `fonts/`
 
 Tests, SQL migrations, internal documentation, packaging scripts, Git metadata, and
 local browser profiles are not copied. `netlify.toml` sets `dist` as the publish
