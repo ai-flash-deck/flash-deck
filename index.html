@@ -6727,9 +6727,9 @@ function showEmailSuccess(email) {
 }
 
 function closeAuthDialog() {
+  document.body.classList.remove("auth-focus");
   if (typeof authDialog.close === "function") authDialog.close();
   else authDialog.removeAttribute("open");
-  document.body.classList.remove("auth-focus");
 }
 
 function showPracticeScreen() {
@@ -6799,6 +6799,8 @@ async function initializeAuthentication() {
 
 authOpen.addEventListener("click", () => showAuthDialog());
 authCreate.addEventListener("click", () => showAuthDialog("signup"));
+// Unhide the page before the dialog closes so the browser can restore focus to the opener.
+authDialog.addEventListener("cancel", () => document.body.classList.remove("auth-focus"));
 authDialog.addEventListener("close", () => document.body.classList.remove("auth-focus"));
 learningHistorySignIn.addEventListener("click", () => showAuthDialog());
 topicProgressSignIn.addEventListener("click", () => showAuthDialog());
